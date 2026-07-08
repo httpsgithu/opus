@@ -198,8 +198,10 @@ func TestEncoder_SetBitrateToMax(t *testing.T) {
 		t.Error("Error getting bitrate", err)
 	}
 
-	brMax := 4083200
-	if br != brMax { //default start value
+	// https://opus-codec.org/docs/opus_api-1.5/group__opus__encoderctls.html#ga0bb51947e355b33d0cb358463b5101a7
+	// maximum "sensible" bitrate according to docs.
+	brMax := 512000
+	if br < brMax {
 		t.Errorf("Unexpected bitrate. Got %d, but expected %d", br, brMax)
 	}
 }
@@ -390,4 +392,25 @@ func TestEncoder_Reset(t *testing.T) {
 		t.Errorf("Error reset encoder: %v", err)
 	}
 	RunTestCodec(t, enc)
+}
+
+func TestEncoderVBR(t *testing.T) {
+	enc, err := NewEncoder(8000, 1, AppVoIP)
+	if err != nil || enc == nil {
+		t.Errorf("Error creating new encoder: %v", err)
+	}
+	vals := []bool{true, false}
+	for _, vbr := range vals {
+		err := enc.SetVBR(vbr)
+		if err != nil {
+			t.Fatalf("Error setting VBR to %t: %v", vbr, err)
+		}
+		gotv, err := enc.VBR()
+		if err != nil {
+			t.Fatalf("Error getting VBR (%t): %v", vbr, err)
+		}
+		if gotv != vbr {
+			t.Errorf("Error set vbr: expect vbr=%v, got vbr=%v", vbr, gotv)
+		}
+	}
 }
